@@ -1,55 +1,61 @@
 # Krikbuzz Live — AI-Powered Real-Time Cricket Match Centre
 
-Built with **Java 21**, **Spring Boot 4.2.1**, **JJWT 0.12.6**, **Spring Security**, **Spring WebSocket**, **React**, and **Vite**.
+Full-stack real-time cricket match centre built with **Java 21**, **Spring Boot 4.2.1**, **Spring Security + JJWT 0.12.6**, **Spring WebSocket**, **Spring Data JPA + Supabase PostgreSQL 17**, **React**, and **Vite**.
 
-## Features Implemented
+## Live Links
 
-1. **JWT Signup/Login & Role-Based Authorization** (`FAN` / `ADMIN`) with BCrypt password hashing.
-2. **Match Management & Ball-by-Ball Scoring** (runs, wides, no-balls, byes, leg-byes, wickets, strike rotation, innings break, target calculation, match result).
-3. **Real-Time WebSocket Broadcasting** at `/ws/match?matchId=<id>&afterSeq=<seq>`.
-4. **Sequence Numbers & Missed-Delivery Replay** on reconnect (`afterSeq` query parameter + REST `/api/matches/{id}/deliveries?afterSeq=`).
-5. **Over Prediction Game** with automatic locking once an over starts, settlement at over completion, and live leaderboard broadcast.
-6. **Real-Time Match Chat** with per-user rate limiting (5 messages / 10 seconds) and deterministic AI moderation (`APPROVED`, `FLAGGED`, `BLOCKED`).
-7. **Ball-by-Ball Commentary** with an honest `DETERMINISTIC_FALLBACK` source tag.
-8. **Ask the Match** with answers strictly grounded in stored match statistics (`GROUNDED_DETERMINISTIC_ENGINE`).
-9. **Responsive React Dashboard** with live WebSocket status, loading/empty/error states, and full **ADMIN Scoring Controls**.
+- **Backend API**: https://krikbuzz-live-final.onrender.com
+- **Health Check**: https://krikbuzz-live-final.onrender.com/api/health
+- **GitHub Repository**: https://github.com/srinivas-cod/krikbuzz-live-final
 
-## Seeded Accounts
+## Seeded Demo Accounts
 
 - **Admin**: `admin@krikbuzz.live` / `admin123` (`ROLE_ADMIN`)
 - **Fan**: `fan@krikbuzz.live` / `fan123` (`ROLE_FAN`)
 
-## Startup Instructions
+## Features
 
-### 1. Backend (Spring Boot)
+1. **JWT Signup/Login & Role-Based Authorization** (`FAN` / `ADMIN`) with BCrypt password hashing (`POST /api/auth/signup`, `POST /api/auth/login` returning `{token, user}`).
+2. **Match Management & Ball-by-Ball Scoring** with monotonic sequence numbers, extras (`WIDE`, `NO_BALL`, `BYE`, `LEG_BYE`), wickets, strike rotation, innings break, target calculation, and match result.
+3. **Real-Time WebSocket Broadcasting** at `/ws?matchId=<id>&since=<seq>` sending `{"type":"ball","seq":integer,...}` with missed-delivery replay on reconnect.
+4. **Over Prediction Game** (`{innings, over, bucket}` for `0-5`, `6-10`, `11+`) with over-start locking, duplicate prevention, 10 exact / 3 adjacent scoring, and live leaderboard.
+5. **Real-Time Match Chat** with server-side rate limiting (5 messages / 10s) and AI moderation returning HTTP `422` for abusive/blocked messages.
+6. **Ball-by-Ball Commentary** (`DETERMINISTIC_FALLBACK`) and **Ask the Match** (`GROUNDED_DETERMINISTIC_ENGINE`) with refusals for unsupported questions.
+7. **Responsive React Dashboard** with loading, empty, and error states, plus full **ADMIN Scoring Controls**.
+8. **PostgreSQL Persistence (Supabase)** across all 5 tables: `users`, `matches`, `deliveries`, `predictions`, `chat_messages`.
+
+## Key API Endpoints
+
+- `GET /api/health` → `{"status":"ok"}`
+- `POST /api/auth/signup` `{email, password, name}` → `{token, user}`
+- `POST /api/auth/login` `{email, password}` → `{token, user}`
+- `GET /api/matches`
+- `GET /api/matches/{id}/balls?since=<seq>` → `{"balls":[...]}`
+- `WS /ws?matchId=<id>&since=<seq>`
+- `POST /api/matches/{id}/predictions` `{innings, over, bucket}`
+- `GET /api/matches/{id}/leaderboard`
+- `POST /api/matches/{id}/chat` `{text}` (HTTP `422` for blocked/abusive messages)
+- `POST /api/matches/{id}/ask` `{question}` → `{answer}`
+- `POST /api/matches/{id}/simulate` (`ROLE_ADMIN` only)
+
+## Local Setup
+
+### Backend
 ```powershell
 cd backend
+# Set DATABASE_URL, DATABASE_USERNAME, DATABASE_PASSWORD (see backend/.env.example)
 mvn test
 mvn spring-boot:run
 ```
-Runs on `http://localhost:8080`. Health check: `http://localhost:8080/actuator/health`.
 
-### 2. Frontend (React + Vite)
+### Frontend
 ```powershell
 cd frontend
 npm install
 npm run dev
 ```
-Runs on `http://localhost:5173` (proxies `/api` and `/ws` to `http://localhost:8080`).
 
-## Architecture (MongoDB-Ready)
+## Environment Variables
 
-All persistence goes through repository interfaces in `com.krikbuzz.live.repository`:
-- `UserRepository`
-- `MatchRepository`
-- `DeliveryRepository`
-- `PredictionRepository`
-- `ChatRepository`
-
-Current implementations live in `com.krikbuzz.live.repository.impl` (`InMemory*Repository`). To integrate MongoDB Atlas later, implement those 5 interfaces with Spring Data MongoDB without modifying the service or controller layers.
-
-## Known Limitations
-
-- Data is stored in-memory and resets when the backend restarts.
-- AI Commentary, Ask the Match, and Chat Moderation use honest deterministic engines/fallbacks rather than calling a paid external LLM API (no API key required locally).
-- Admin accounts are seeded via `DataSeeder` rather than exposed via public signup.
+- **Backend**: `DATABASE_URL`, `DATABASE_USERNAME`, `DATABASE_PASSWORD`, `KRIKBUZZ_JWT_SECRET`, `KRIKBUZZ_CORS_ORIGINS`, `PORT`
+- **Frontend**: `VITE_API_URL`, `VITE_WS_URL`
