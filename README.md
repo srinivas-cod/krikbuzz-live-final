@@ -59,3 +59,10 @@ npm run dev
 
 - **Backend**: `DATABASE_URL`, `DATABASE_USERNAME`, `DATABASE_PASSWORD`, `KRIKBUZZ_JWT_SECRET`, `KRIKBUZZ_CORS_ORIGINS`, `PORT`
 - **Frontend**: `VITE_API_URL`, `VITE_WS_URL`
+
+## AI Usage Log
+
+- **Commentary**: Uses an honest deterministic generator (`DETERMINISTIC_FALLBACK`) grounded strictly in each delivery's runs, extras, and wicket state.
+- **Ask the Match**: Uses a grounded deterministic stats engine (`GROUNDED_DETERMINISTIC_ENGINE`) that computes answers from stored match/delivery data and explicitly refuses unsupported questions (weather, career stats, future win predictions, rankings, pitch).
+- **Chat Moderation**: Deterministic rule engine classifying messages as `APPROVED`, `FLAGGED`, or `BLOCKED` (returns HTTP `422` for blocked/abusive messages).
+- **Development Assistance**: Built with AI coding assistance for scaffolding, Spring Boot 4.2.1 Jackson 3 compatibility, Supabase JPA migration, Docker/Vercel deployment config, and test creation.
